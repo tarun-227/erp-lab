@@ -29,7 +29,13 @@ export function baseLayout(theme: PlotTheme, extra: Partial<P.Layout> = {}): Par
     plot_bgcolor: 'rgba(0,0,0,0)',
     font: { family: 'DM Sans Variable, ui-sans-serif, system-ui, sans-serif', size: 13, color: theme.text },
     margin: { l: 56, r: 16, t: 12, b: 44 },
-    hoverlabel: { font: { family: 'DM Sans Variable, ui-sans-serif, sans-serif', size: 13 }, bordercolor: theme.grid },
+    // A fixed surface-coloured tooltip: Plotly's default fills it with the trace colour, which made dark text
+    // unreadable on orange or blue traces.
+    hoverlabel: {
+      bgcolor: theme.surface,
+      bordercolor: theme.muted,
+      font: { family: 'DM Sans Variable, ui-sans-serif, sans-serif', size: 13, color: theme.text },
+    },
     legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom', font: { color: theme.text } },
     ...extra,
     xaxis: { ...axis, ...(extra.xaxis ?? {}) },

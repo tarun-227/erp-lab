@@ -111,7 +111,7 @@ export function EventsMain() {
       const idx = index.get(code)
       return {
         type: 'scattergl', mode: 'markers', x: times, y: times.map(() => label(code)), name: label(code),
-        marker: { symbol: 'line-ns-open', size: 14, line: { width: 1.5 }, color: idx !== undefined ? conditionColor(idx, theme.dark) : theme.muted, opacity: idx !== undefined ? 1 : 0.35 },
+        marker: { symbol: 'line-ns-open', size: 14, line: { width: 1 }, color: idx !== undefined ? conditionColor(idx, theme.dark) : theme.muted, opacity: idx !== undefined ? 1 : 0.35 },
         hovertemplate: `${label(code)} (code ${code}) at %{x:.2f} s<extra></extra>`,
       }
     })
