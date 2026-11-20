@@ -61,8 +61,8 @@ export const api = {
   export: (sid: string, params: ProcessParams) => post<ExportResult>(`/sessions/${sid}/export`, params),
   recordingUrl: (sid: string) => `${API_BASE}/sessions/${sid}/recording.fif`,
   tutorStatus: () => request<TutorStatus>('/tutor/status'),
-  quiz: (session_id: string | null, step: string, n: number) =>
-    post<{ questions: QuizQuestion[] }>('/tutor/quiz', { session_id, step, n }),
-  grade: (session_id: string | null, step: string, question: string, answer: string) =>
-    post<{ score: number; feedback: string }>('/tutor/grade', { session_id, step, question, answer }),
+  quiz: (session_id: string | null, step: string, n: number, params: ProcessParams | null) =>
+    post<{ questions: QuizQuestion[] }>('/tutor/quiz', { session_id, step, n, params }),
+  grade: (session_id: string | null, step: string, question: string, answer: string, params: ProcessParams | null) =>
+    post<{ score: number; feedback: string }>('/tutor/grade', { session_id, step, question, answer, params }),
 }

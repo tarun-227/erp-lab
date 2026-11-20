@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from ..core import pipeline
+from ..schemas import ProcessParams
 from ..sessions import Session, store
 from . import client as llm
 from . import prompts
@@ -48,12 +50,14 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1)
     socratic: bool = True
     plot: PlotAttachment | None = None
+    params: ProcessParams | None = None
 
 
 class QuizRequest(BaseModel):
     session_id: str | None = None
     step: str = "learn"
     n: int = Field(3, ge=1, le=5)
+    params: ProcessParams | None = None
 
 
 class QuizQuestion(BaseModel):
@@ -72,6 +76,7 @@ class GradeRequest(BaseModel):
     step: str = "learn"
     question: str = Field(max_length=1000)
     answer: str = Field(max_length=2000)
+    params: ProcessParams | None = None
 
 
 class Grade(BaseModel):
@@ -79,13 +84,30 @@ class Grade(BaseModel):
     feedback: str
 
 
-def _find_session(sid: str | None) -> Session | None:
+def _find_session(sid: str | None, params: ProcessParams | None = None) -> Session | None:
+    """The student's session, with its results brought up to date with the settings shown in the browser.
+
+    The browser reuses results it already has (after Undo, or when a slider returns to an earlier value)
+    without asking the server again, so the server's last result can belong to other settings. The tutor
+    must describe what the student sees, so the results are recomputed when the settings differ.
+    """
     if not sid:
         return None
     try:
-        return store.get(sid)
+        session = store.get(sid)
     except KeyError:
         return None
+    if params is not None:
+        p = params.model_dump()
+        last = session.meta.get("last")
+        if not last or last["params"] != p:
+            try:
+                pre = session.preprocessed(params.l_freq, params.h_freq, params.reference)
+                session.meta["last"] = {"params": p, "result": pipeline.process(pre, session.events, p)}
+            except ValueError:
+                # Settings that cannot be computed: better no numbers than numbers from other settings.
+                session.meta.pop("last", None)
+    return session
 
 
 def _allow(key: str) -> bool:
@@ -214,7 +236,7 @@ def _stream_chat(req: ChatRequest, session: Session | None) -> Iterator[str]:
 
 @router.post("/chat")
 def chat(req: ChatRequest) -> StreamingResponse:
-    session = _find_session(req.session_id)
+    session = _find_session(req.session_id, req.params)
     return StreamingResponse(
         _stream_chat(req, session),
         media_type="text/event-stream",
@@ -251,7 +273,7 @@ def _json_call(system: str, user: str, session_key: str | None) -> dict:
 
 @router.post("/quiz", response_model=Quiz)
 def quiz(req: QuizRequest) -> Quiz:
-    state = build_context(_find_session(req.session_id), req.step)
+    state = build_context(_find_session(req.session_id, req.params), req.step)
     user = f"[App state]\n{state}\n\n{prompts.QUIZ.format(n=req.n)}"
     for _ in range(2):  # one retry if the model returns malformed JSON
         try:
@@ -263,7 +285,7 @@ def quiz(req: QuizRequest) -> Quiz:
 
 @router.post("/grade", response_model=Grade)
 def grade(req: GradeRequest) -> Grade:
-    state = build_context(_find_session(req.session_id), req.step)
+    state = build_context(_find_session(req.session_id, req.params), req.step)
     user = f"[App state]\n{state}\n\n{prompts.GRADE.format(question=req.question, answer=req.answer)}"
     for _ in range(2):
         try:

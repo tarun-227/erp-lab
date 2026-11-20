@@ -114,6 +114,37 @@ def test_chat_streams_text_and_action_cards(monkeypatch, sample, params):
     assert "[App state]" in sent and "Condition 'error'" in sent
 
 
+def test_tutor_describes_the_settings_on_screen_not_the_last_request(monkeypatch, sample, params):
+    # The browser reuses cached results after Undo, so the server's last /process call can be for other settings.
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    fake = FakeClient(chunks=[_chunk("ok")])
+    monkeypatch.setattr(llm, "make_client", lambda provider, **kw: fake)
+    sid = _session_with_results({**params, "reject_uv": 40})  # the undone experiment
+    on_screen = {**params, "reject_uv": 150}
+    res = client.post("/api/tutor/chat", json={
+        "session_id": sid, "step": "erp", "params": on_screen,
+        "messages": [{"role": "user", "content": "why?"}],
+    })
+    assert res.status_code == 200
+    sent = fake.calls[0]["messages"][-1]["content"]
+    assert "rejection threshold 150.0 µV" in sent and "40.0 µV" not in sent
+    expected = client.post(f"/api/sessions/{sid}/process", json=on_screen).json()
+    kept = expected["drop"]["kept"]
+    assert f"{kept} kept" in sent
+
+
+def test_quiz_and_grade_also_use_the_settings_on_screen(monkeypatch, sample, params):
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    fake = FakeClient(json_reply={"score": 2, "feedback": "good"})
+    monkeypatch.setattr(llm, "make_client", lambda provider, **kw: fake)
+    sid = _session_with_results({**params, "reject_uv": 40})
+    res = client.post("/api/tutor/grade", json={
+        "session_id": sid, "question": "q", "answer": "a", "params": {**params, "reject_uv": 150},
+    })
+    assert res.status_code == 200
+    assert "rejection threshold 150.0 µV" in fake.calls[0]["messages"][-1]["content"]
+
+
 def test_image_goes_to_gemini_and_is_dropped_for_groq(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "g")
     sent = []

@@ -63,6 +63,8 @@ export function useTutor() {
             socratic: s.socratic,
             messages: [...history, { role: 'user', content: text }],
             plot: plot ? { name: plot.title, png_base64: png } : null,
+            // The settings on screen, so the tutor describes these results and not the server's last request.
+            params: s.params ?? null,
           }),
         })
         if (!res.ok || !res.body) throw new Error(`Request failed (${res.status})`)

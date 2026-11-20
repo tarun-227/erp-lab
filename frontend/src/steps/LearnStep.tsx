@@ -124,17 +124,18 @@ function QuestionCard({ q, index, chosen, onChoose }: { q: QuizQuestion; index: 
 
 function AiQuiz() {
   const sid = useAppStore((s) => s.dataset?.session_id ?? null)
+  const params = useAppStore((s) => s.params ?? null)
   const { data: status } = useTutorStatus()
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const quiz = useMutation({
-    mutationFn: () => api.quiz(sid, 'learn', 3),
+    mutationFn: () => api.quiz(sid, 'learn', 3, params),
     onSuccess: () => setAnswers({}),
     onError: (e) => toast.error('Could not generate questions', { description: e.message }),
   })
   const [question] = useState('Why does averaging more trials make the ERP clearer? Use your own results.')
   const [answer, setAnswer] = useState('')
   const grade = useMutation({
-    mutationFn: () => api.grade(sid, 'learn', question, answer),
+    mutationFn: () => api.grade(sid, 'learn', question, answer, params),
     onError: (e) => toast.error('Could not grade the answer', { description: e.message }),
   })
 
