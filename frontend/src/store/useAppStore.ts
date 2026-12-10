@@ -55,22 +55,12 @@ function fitsDataset(p: ProcessParams | null, dataset: LoadResponse): p is Proce
   )
 }
 
-const QUIZ_KEY = 'erp-lab-quiz'
-
-function loadQuiz(): Record<number, number> {
-  try {
-    return JSON.parse(localStorage.getItem(QUIZ_KEY) ?? '{}')
-  } catch {
-    return {}
-  }
-}
-
-function saveQuiz(answers: Record<number, number>) {
-  try {
-    localStorage.setItem(QUIZ_KEY, JSON.stringify(answers))
-  } catch {
-    /* storage unavailable: progress is just not remembered */
-  }
+// Quiz answers used to be saved in localStorage, so a new visit opened with the quiz already marked.
+// They now last for one visit only (like the loaded recording); remove answers saved by older versions.
+try {
+  localStorage.removeItem('erp-lab-quiz')
+} catch {
+  /* storage unavailable: nothing to clean up */
 }
 
 const PANEL_KEY = 'erp-lab-panel'
@@ -122,7 +112,7 @@ interface AppState {
   panelCollapsed: boolean
   tutorMessages: TutorMessage[]
   socratic: boolean
-  /** Built-in quiz answers by question index, remembered in this browser. */
+  /** Built-in quiz answers by question index, for this visit only (a reload starts the quiz fresh). */
   quizAnswers: Record<number, number>
 
   setStep: (step: StepId) => void
@@ -174,7 +164,7 @@ export const useAppStore = create<AppState>((set) => ({
   panelTab: 'controls',
   tutorMessages: [],
   socratic: true,
-  quizAnswers: loadQuiz(),
+  quizAnswers: {},
 
   setStep: (step) => set((s) => ({ step, visited: s.visited.includes(step) ? s.visited : [...s.visited, step] })),
   setLoadSource: (loadSource) => set({ loadSource }),
@@ -229,14 +219,6 @@ export const useAppStore = create<AppState>((set) => ({
   updateTutorMessage: (id, update) =>
     set((s) => ({ tutorMessages: s.tutorMessages.map((m) => (m.id === id ? update(m) : m)) })),
   clearTutor: () => set({ tutorMessages: [] }),
-  answerQuiz: (question, choice) =>
-    set((s) => {
-      const quizAnswers = { ...s.quizAnswers, [question]: choice }
-      saveQuiz(quizAnswers)
-      return { quizAnswers }
-    }),
-  resetQuiz: () => {
-    saveQuiz({})
-    set({ quizAnswers: {} })
-  },
+  answerQuiz: (question, choice) => set((s) => ({ quizAnswers: { ...s.quizAnswers, [question]: choice } })),
+  resetQuiz: () => set({ quizAnswers: {} }),
 }))

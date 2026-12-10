@@ -112,7 +112,7 @@ export function EpochingPanel() {
 
       <PanelSection title="Artefact rejection">
         <ParamControl
-          id="reject" label="Peak-to-peak threshold" value={p.reject_uv || 0} min={0} max={300} step={5} format={fmt.uv}
+          id="reject" label="Peak-to-peak threshold" value={p.reject_uv || 0} min={0} max={1000} step={5} format={fmt.uv}
           help="Drop any epoch whose largest swing (max − min) on any channel exceeds this. 0 turns rejection off."
           onChange={(reject_uv) => setParams({ reject_uv })}
         />

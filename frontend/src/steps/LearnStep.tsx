@@ -237,7 +237,7 @@ export function LearnMain() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="quiz-title" className="text-xl font-extrabold">Quiz</h2>
-            <p className="text-muted-foreground text-[15px]">Eight questions. Your answers are remembered in this browser.</p>
+            <p className="text-muted-foreground text-[15px]">Eight questions with instant feedback. Reloading the page starts the quiz fresh.</p>
           </div>
           <Button variant="ghost" size="sm" disabled={!done} onClick={resetQuiz}>
             <RotateCcwIcon /> Start over

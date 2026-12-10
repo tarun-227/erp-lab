@@ -106,7 +106,7 @@ emerge from the noise.
 - Six concept cards (click to expand).
 - **Try this** experiments in the Controls tab: each changes the settings for you and opens the plot that
   shows the effect. Undo puts the settings back.
-- An eight-question quiz with instant feedback. Your answers are remembered in this browser.
+- An eight-question quiz with instant feedback. Answers last for the current visit; reloading the page starts it fresh.
 - With the tutor enabled: questions generated from your own results, and feedback on a short written answer.
 
 ## 6. Export
